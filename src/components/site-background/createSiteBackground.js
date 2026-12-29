@@ -19,6 +19,7 @@ import {
 } from "three";
 import {
   BACKGROUND_STATES,
+  advanceBackgroundState,
   interpolateBackgroundState,
 } from "./backgroundState";
 
@@ -36,11 +37,11 @@ const LIGHT_PALETTE = {
   core: "#7b2121",
 };
 
-const SCROLL_RESPONSE_RATE = 0.72;
 const LISSAJOUS_PHASES = [0, 0.8, 1.6];
 const LISSAJOUS_OPACITY = [1, 0.72, 0.48];
 const LISSAJOUS_COLOR_KEYS = ["accent", "line", "core"];
-const LISSAJOUS_SCALE = { mobile: 1.72, desktop: 1.04 };
+const HERO_CURVE_SCALE = 0.28;
+const CURVE_POINTS = 260;
 
 function createSeededRandom(seed) {
   let value = seed >>> 0;
@@ -158,16 +159,43 @@ function updateLissajousGeometry(
   positions.needsUpdate = true;
 }
 
+export function createStaticCurves() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 1024;
+  const context = canvas.getContext("2d");
+  if (!context) return null;
+
+  const geometry = createPointGeometry(CURVE_POINTS * 3);
+  const points = geometry.getAttribute("position");
+  const radius = canvas.width * HERO_CURVE_SCALE;
+  context.translate(canvas.width / 2, canvas.height / 2);
+  context.strokeStyle = DARK_PALETTE.accent;
+  context.lineWidth = 2;
+  LISSAJOUS_PHASES.forEach((phase, index) => {
+    updateLissajousGeometry(geometry, phase, 0);
+    context.globalAlpha = LISSAJOUS_OPACITY[index];
+    context.beginPath();
+    for (let i = 0; i < points.count; i++) {
+      context.lineTo(radius * points.getX(i), -radius * points.getY(i));
+    }
+    context.closePath();
+    context.stroke();
+  });
+  geometry.dispose();
+  return canvas;
+}
+
 export function createSiteBackground(
   canvas,
   { isMobile = false, introState = null, reducedMotion = false } = {},
 ) {
-  const renderer = new WebGLRenderer({
-    canvas,
+  const context = canvas.getContext("webgl2", {
     alpha: true,
-    antialias: false,
+    antialias: true,
     powerPreference: "high-performance",
   });
+  if (!context) return null;
+  const renderer = new WebGLRenderer({ canvas, context });
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = SRGBColorSpace;
 
@@ -219,9 +247,9 @@ export function createSiteBackground(
     new LineSegments(connectionGeometry, lineMaterial),
   );
 
-  const lissajousPointCount = isMobile ? 160 : 260;
+  const lissajousPointCount = isMobile ? 160 : CURVE_POINTS;
   const lissajousGeometries = LISSAJOUS_PHASES.map(() =>
-    createPointGeometry(new Array(lissajousPointCount * 3).fill(0)),
+    createPointGeometry(lissajousPointCount * 3),
   );
   const lissajousMaterials = LISSAJOUS_COLOR_KEYS.map(
     (colorKey) => new LineBasicMaterial({
@@ -232,9 +260,6 @@ export function createSiteBackground(
     }),
   );
   const lissajous = new Group();
-  lissajous.scale.setScalar(
-    isMobile ? LISSAJOUS_SCALE.mobile : LISSAJOUS_SCALE.desktop,
-  );
   lissajous.rotation.x = 0.16;
   LISSAJOUS_PHASES.forEach((phaseOffset, index) => {
     updateLissajousGeometry(lissajousGeometries[index], phaseOffset, 0);
@@ -257,8 +282,11 @@ export function createSiteBackground(
   glow.scale.set(4.2, 4.2, 1);
   core.add(glow);
 
-  let targetProgress = 0;
-  let currentProgress = 0;
+  let heroX = 0;
+  let heroY = 0;
+  const sectionStates = [...BACKGROUND_STATES];
+  let targetState = null;
+  const state = { ...sectionStates[0] };
   let targetPointerX = 0;
   let targetPointerY = 0;
   let currentPointerX = 0;
@@ -281,7 +309,7 @@ export function createSiteBackground(
   };
 
   return {
-    resize(width, height) {
+    resize(width, height, visual) {
       const safeWidth = Math.max(width, 1);
       const safeHeight = Math.max(height, 1);
       const mobileViewport = safeWidth <= 640;
@@ -292,12 +320,20 @@ export function createSiteBackground(
       camera.aspect = safeWidth / safeHeight;
       camera.position.z = camera.aspect < 0.8 ? 14.5 : 11.8;
       camera.updateProjectionMatrix();
+
+      // Match the first pose to the space reserved beside or below the title.
+      const unitsPerPixel = 2 * camera.position.z / (camera.projectionMatrix.elements[5] * safeHeight);
+      heroX = (visual.left + visual.width / 2 - safeWidth / 2) * unitsPerPixel;
+      heroY = (safeHeight / 2 - visual.top - visual.height / 2) * unitsPerPixel;
+      sectionStates[0] = {
+        ...BACKGROUND_STATES[0],
+        coreScale: Math.min(visual.width, visual.height) * HERO_CURVE_SCALE * unitsPerPixel,
+      };
     },
     setScrollProgress(progress) {
-      targetProgress = Math.min(
-        Math.max(progress, 0),
-        BACKGROUND_STATES.length - 1,
-      );
+      const initial = !targetState;
+      targetState = interpolateBackgroundState(progress, sectionStates);
+      if (initial || reducedMotionEnabled) Object.assign(state, targetState);
     },
     setPointer(x, y) {
       targetPointerX = x;
@@ -312,28 +348,18 @@ export function createSiteBackground(
     },
     setTheme,
     render(time, delta) {
-      const progressMix = 1 - Math.exp(-delta * SCROLL_RESPONSE_RATE);
-      const pointerMix = 1 - Math.exp(-delta * 4.5);
-      currentProgress += (targetProgress - currentProgress) * progressMix;
+      if (targetState) advanceBackgroundState(state, targetState, delta);
+      const pointerMix = reducedMotionEnabled ? 1 : 1 - Math.exp(-delta * 4.5);
       currentPointerX += (targetPointerX - currentPointerX) * pointerMix;
       currentPointerY += (targetPointerY - currentPointerY) * pointerMix;
 
-      const state = interpolateBackgroundState(currentProgress);
       const introReveal = introState?.reveal ?? 1;
       const introEnergy = introState?.energy ?? 1;
       const introRegularity = introState?.regularity ?? 1;
       const introEnvironment = introState?.environment ?? 1;
-      const ambientSectionMix = 0.52 + Math.min(currentProgress, 1) * 0.48;
-      const motionTime = time * (reducedMotionEnabled ? 0.14 : 1);
-      const heroProgress = Math.min(currentProgress, 1);
-      const horizontalScale = isMobile ? 0.3 + heroProgress * 0.32 : 1;
-      const mobileIntensity = isMobile ? 0.72 : 1;
-      composition.position.x =
-        state.focusX * horizontalScale + currentPointerX * 0.22;
-      composition.position.y =
-        state.focusY -
-        currentPointerY * 0.15 -
-        (isMobile ? (1 - heroProgress) * 2.05 : 0);
+      const motionTime = reducedMotionEnabled ? 0 : time;
+      composition.position.x = heroX * state.heroOffset + currentPointerX * 0.22;
+      composition.position.y = heroY * state.heroOffset - currentPointerY * 0.15;
 
       network.scale.set(state.scaleX, state.scaleY, state.depthScale);
       network.rotation.x = -0.08 + currentPointerY * 0.035;
@@ -341,13 +367,9 @@ export function createSiteBackground(
       network.rotation.z =
         state.rotationZ + Math.sin(motionTime * 0.18) * 0.015;
 
-      const pulseAmount = reducedMotionEnabled ? 0.008 : 0.035;
-      const pulse = 1 + Math.sin(motionTime * 1.35) * pulseAmount;
+      const pulse = 1 + Math.sin(motionTime * 1.35) * 0.035;
       core.scale.setScalar(
-        state.coreScale *
-          pulse *
-          (0.58 + introReveal * 0.42) *
-          (isMobile ? 0.68 : 1),
+        state.coreScale * pulse * (0.58 + introReveal * 0.42),
       );
       lissajous.rotation.y = motionTime * 0.045;
       lissajous.rotation.z = motionTime * 0.025;
@@ -361,7 +383,7 @@ export function createSiteBackground(
         );
       });
 
-      const colorMix = 1 - Math.exp(-delta * 3.2);
+      const colorMix = reducedMotionEnabled ? 1 : 1 - Math.exp(-delta * 3.2);
       accentMaterial.color.lerp(targetColors.accent, colorMix);
       neutralMaterial.color.lerp(targetColors.neutral, colorMix);
       lineMaterial.color.lerp(targetColors.line, colorMix);
@@ -374,37 +396,16 @@ export function createSiteBackground(
       });
 
       const themeOpacity = lightTheme ? 0.68 : 1;
-      accentMaterial.opacity =
-        state.pointOpacity *
-        themeOpacity *
-        mobileIntensity *
-        ambientSectionMix *
-        introEnvironment;
-      neutralMaterial.opacity =
-        state.pointOpacity *
-        0.7 *
-        themeOpacity *
-        mobileIntensity *
-        ambientSectionMix *
-        introEnvironment;
-      lineMaterial.opacity =
-        state.lineOpacity *
-        themeOpacity *
-        mobileIntensity *
-        ambientSectionMix *
-        introEnvironment;
-      glowMaterial.opacity =
-        state.coreOpacity *
-        0.5 *
-        themeOpacity *
-        mobileIntensity *
-        introEnergy;
+      const networkOpacity = (isMobile ? 0.16 : 0.25) * themeOpacity * introEnvironment;
+      accentMaterial.opacity = state.pointOpacity * networkOpacity;
+      neutralMaterial.opacity = accentMaterial.opacity * 0.7;
+      lineMaterial.opacity = state.lineOpacity * networkOpacity;
+      glowMaterial.opacity = state.coreOpacity * 0.5 * themeOpacity * introEnergy;
       lissajousMaterials.forEach((material, index) => {
         material.opacity =
           state.coreOpacity *
           LISSAJOUS_OPACITY[index] *
           themeOpacity *
-          mobileIntensity *
           Math.max(0.04, introReveal) *
           (0.72 + introEnergy * 0.28);
       });

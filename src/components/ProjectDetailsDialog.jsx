@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 
 function Detail({ label, children }) {
   return (
@@ -13,12 +13,13 @@ export function ProjectDetailsDialog({ project, opener, onClose }) {
   const dialogRef = useRef(null);
   const closeButtonRef = useRef(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog || !project) return undefined;
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    dialog.dataset.keyboard = String(opener?.matches(":focus-visible"));
     if (!dialog.open) dialog.showModal();
     closeButtonRef.current?.focus({ preventScroll: true });
 
@@ -42,7 +43,6 @@ export function ProjectDetailsDialog({ project, opener, onClose }) {
       className="project-dialog"
       aria-labelledby="project-dialog-title"
       onClick={closeFromBackdrop}
-      onCancel={() => dialogRef.current?.close()}
       onClose={onClose}
     >
       <div className="project-dialog__panel">
@@ -62,40 +62,50 @@ export function ProjectDetailsDialog({ project, opener, onClose }) {
           </button>
         </header>
 
-        <div className="project-dialog__content">
-          <Detail label="Problema">{project.problem}</Detail>
-          <Detail label="Responsabilidad">{project.role}</Detail>
-          <Detail label="Dificultad">{project.challenge}</Detail>
-          <Detail label="Resultado">{project.result}</Detail>
-          <Detail label="Aprendizaje">{project.learning}</Detail>
-
-          <section className="project-dialog__detail">
-            <h3>Tecnologías</h3>
-            <ul className="project-dialog__technologies">
-              {project.technologies.map((technology) => (
-                <li key={technology}>{technology}</li>
-              ))}
-            </ul>
-          </section>
-
-          {(project.liveUrl || project.githubUrl) && (
-            <nav className="project-dialog__links" aria-label="Enlaces del caso">
-              {project.liveUrl && (
-                <a
-                  href={project.liveUrl}
-                  target={project.liveUrl.startsWith("http") ? "_blank" : undefined}
-                  rel={project.liveUrl.startsWith("http") ? "noopener noreferrer" : undefined}
-                >
-                  {project.primaryLabel}
-                </a>
-              )}
-              {project.githubUrl && (
-                <a href={project.githubUrl} target="_blank" rel="noopener noreferrer">
-                  Ver código
-                </a>
-              )}
-            </nav>
-          )}
+        <div className="project-dialog__body">
+          <div className="project-dialog__overview">
+            <figure className="project-dialog__visual">
+              <img src={project.image} alt={project.imageAlt} />
+              <figcaption>{project.status}</figcaption>
+            </figure>
+            <p className="project-dialog__summary">{project.summary}</p>
+            <section className="project-dialog__detail">
+              <h3>Tecnologías</h3>
+              <ul className="project-dialog__technologies">
+                {project.technologies.map((technology) => (
+                  <li key={technology}>{technology}</li>
+                ))}
+              </ul>
+            </section>
+            {(project.liveUrl || project.githubUrl) && (
+              <nav className="project-dialog__links" aria-label="Enlaces del caso">
+                {project.liveUrl && (
+                  <a
+                    href={project.liveUrl}
+                    target={project.liveUrl.startsWith("http") ? "_blank" : undefined}
+                    rel={project.liveUrl.startsWith("http") ? "noopener noreferrer" : undefined}
+                    onClick={() => {
+                      if (project.liveUrl.startsWith("#")) dialogRef.current?.close();
+                    }}
+                  >
+                    {project.primaryLabel} <span aria-hidden="true">↗</span>
+                  </a>
+                )}
+                {project.githubUrl && (
+                  <a href={project.githubUrl} target="_blank" rel="noopener noreferrer">
+                    Ver código <span aria-hidden="true">↗</span>
+                  </a>
+                )}
+              </nav>
+            )}
+          </div>
+          <div className="project-dialog__content">
+            <Detail label="Problema">{project.problem}</Detail>
+            <Detail label="Responsabilidad">{project.role}</Detail>
+            <Detail label="Dificultad">{project.challenge}</Detail>
+            <Detail label="Resultado">{project.result}</Detail>
+            <Detail label="Aprendizaje">{project.learning}</Detail>
+          </div>
         </div>
       </div>
     </dialog>

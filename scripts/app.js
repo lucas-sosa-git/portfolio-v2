@@ -13,7 +13,6 @@ const userHasThemeChoice = savedTheme === "light" || savedTheme === "dark";
 function setTheme(mode) {
   document.body.classList.toggle("light", mode === "light");
   if (!themeButton) return;
-  themeButton.textContent = mode === "light" ? "☀️" : "🌙";
   themeButton.setAttribute(
     "aria-label",
     mode === "light" ? "Cambiar a tema oscuro" : "Cambiar a tema claro",
@@ -86,10 +85,8 @@ document.querySelectorAll(".copy-btn").forEach((button) => {
 });
 
 (() => {
-  const items = Array.from(document.querySelectorAll(".mobile-bottom-nav .mbn-item"));
-  const observedSections = items
-    .map((item) => document.querySelector(item.getAttribute("href") || ""))
-    .filter(Boolean);
+  const items = document.querySelectorAll(".navbar-links a, .mbn-item");
+  const observedSections = document.querySelectorAll("main > section[id]");
   if (!items.length || !observedSections.length) return;
 
   const observer = new IntersectionObserver(
@@ -99,13 +96,14 @@ document.querySelectorAll(".copy-btn").forEach((button) => {
         .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
       if (!visible?.target?.id) return;
       items.forEach((item) => {
-        item.classList.toggle(
-          "active",
-          item.getAttribute("href") === `#${visible.target.id}`,
-        );
+        if (item.hash === `#${visible.target.id}`) {
+          item.setAttribute("aria-current", "location");
+        } else {
+          item.removeAttribute("aria-current");
+        }
       });
     },
-    { rootMargin: "-35% 0px -45% 0px", threshold: [0.15, 0.35, 0.6] },
+    { rootMargin: "-25% 0px -35% 0px" },
   );
   observedSections.forEach((section) => observer.observe(section));
 })();

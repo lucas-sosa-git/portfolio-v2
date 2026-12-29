@@ -13,14 +13,15 @@ export function SiteBackground() {
   useEffect(() => {
     const root = rootRef.current;
     const canvas = canvasRef.current;
-    if (!root || !canvas) return undefined;
+    const visual = document.querySelector(".hero-visual");
+    if (!root || !canvas || !visual) return undefined;
 
     const reducedMotionQuery = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     );
 
     let disposed = false;
-    let started = false;
+    let staticCurves = null;
     let reducedMotion = reducedMotionQuery.matches;
     let scene = null;
     let frame = 0;
@@ -37,7 +38,13 @@ export function SiteBackground() {
     );
 
     const measureLayout = () => {
-      scene.resize(window.innerWidth, window.innerHeight);
+      const { left, top, width, height } = visual.getBoundingClientRect();
+      scene.resize(window.innerWidth, window.innerHeight, {
+        left,
+        top: top + window.scrollY,
+        width,
+        height,
+      });
       sectionCenters = BACKGROUND_SECTION_IDS.map((id) =>
         document.getElementById(id),
       )
@@ -71,11 +78,7 @@ export function SiteBackground() {
       frame = 0;
       if (disposed || !scene || document.hidden) return;
 
-      const minimumFrameTime = reducedMotion
-        ? 1000 / 12
-        : mobileQuery.matches
-          ? 1000 / 30
-          : 0;
+      const minimumFrameTime = !reducedMotion && mobileQuery.matches ? 1000 / 30 : 0;
       if (lastRenderAt && timestamp - lastRenderAt < minimumFrameTime) {
         requestFrame();
         return;
@@ -89,14 +92,16 @@ export function SiteBackground() {
         : 1 / 60;
       lastRenderAt = timestamp;
       scene.render(timestamp / 1000, delta);
-      requestFrame();
+      if (!reducedMotion) requestFrame();
     }
 
     const onScroll = () => {
       scrollDirty = true;
+      requestFrame();
     };
     const onResize = () => {
       layoutDirty = true;
+      requestFrame();
     };
     const onPointerMove = (event) => {
       if (reducedMotion) return;
@@ -117,6 +122,7 @@ export function SiteBackground() {
     const onReducedMotionChange = (event) => {
       reducedMotion = event.matches;
       scene?.setReducedMotion(reducedMotion);
+      scrollDirty = true;
       lastRenderAt = 0;
       requestFrame();
     };
@@ -135,11 +141,8 @@ export function SiteBackground() {
     };
 
     const start = async () => {
-      if (started || disposed) return;
-      started = true;
-
       try {
-        const { createSiteBackground } = await import(
+        const { createSiteBackground, createStaticCurves } = await import(
           "./createSiteBackground"
         );
         if (disposed) return;
@@ -149,6 +152,11 @@ export function SiteBackground() {
           introState: heroIntroState,
           reducedMotion,
         });
+        if (!scene) {
+          staticCurves = createStaticCurves();
+          if (staticCurves) visual.append(staticCurves);
+          return;
+        }
         scene.setTheme(document.body.classList.contains("light"));
 
         window.addEventListener("scroll", onScroll, { passive: true });
@@ -166,14 +174,14 @@ export function SiteBackground() {
 
         const main = document.getElementById("main");
         if (main && "ResizeObserver" in window) {
-          layoutObserver = new ResizeObserver(() => {
-            layoutDirty = true;
-          });
+          layoutObserver = new ResizeObserver(onResize);
           layoutObserver.observe(main);
+          layoutObserver.observe(visual);
         }
 
         themeObserver = new MutationObserver(() => {
           scene?.setTheme(document.body.classList.contains("light"));
+          requestFrame();
         });
         themeObserver.observe(document.body, {
           attributes: true,
@@ -198,6 +206,7 @@ export function SiteBackground() {
       window.cancelAnimationFrame(frame);
       removeSceneListeners();
       scene?.dispose();
+      staticCurves?.remove();
     };
   }, []);
 

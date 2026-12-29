@@ -42,7 +42,7 @@ test("featured and supporting project cards stay aligned and readable across vie
         assert.ok(Math.abs(layout.cards[0].width - (layout.right - layout.left)) < 1);
         if (width === 1366) assert.ok(layout.gridHeight < 1000, "the three cases fit in a compact gallery");
 
-        await page.getByRole("button", { name: `Ver proyecto: ${projects[0].title}`, exact: true }).click();
+        await page.getByRole("button", { name: `Ver detalles de ${projects[0].title}`, exact: true }).click();
         await page.getByRole("dialog").waitFor();
         assert.equal(await page.locator(".project-dialog__panel").evaluate(element => element.scrollWidth <= element.clientWidth), true);
         assert.equal(await page.locator(".project-dialog__body").evaluate(element => element.scrollWidth <= element.clientWidth), true);
@@ -63,7 +63,7 @@ test("every card opens its case and the modal restores focus, contains keyboard 
     page.on("pageerror", error => errors.push(error.message));
     await page.goto(`${baseUrl}?intro=0#projects`);
     for (const project of projects) {
-      const opener = page.getByRole("button", { name: `Ver proyecto: ${project.title}`, exact: true });
+      const opener = page.getByRole("button", { name: `Ver detalles de ${project.title}`, exact: true });
       await opener.focus();
       await page.keyboard.press("Enter");
       const dialog = page.getByRole("dialog", { name: project.title, exact: true });
@@ -90,7 +90,7 @@ test("every card opens its case and the modal restores focus, contains keyboard 
       assert.equal(await page.evaluate(() => document.body.style.overflow), "");
     }
 
-    // The image is covered by the same accessible button as the title.
+    // Clicking the image also activates the details button.
     await page.locator(".project-entry article").first().click({ position: { x: 20, y: 20 } });
     await page.getByRole("dialog").waitFor();
     await page.mouse.click(4, 4);

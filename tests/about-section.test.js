@@ -12,15 +12,15 @@ const component = readProjectFile(
 const styles = readProjectFile("styles/main.css");
 
 test("about follows the requested semantic reading order", () => {
-  const indexPosition = template.indexOf("data-about-index");
+  const indexPosition = template.indexOf(">SOBRE MÍ</p>");
   const titlePosition = template.indexOf("data-about-title");
   const photoPosition = template.indexOf("data-about-photo");
-  const detailPosition = template.indexOf("data-about-detail");
+  const detailPosition = template.indexOf('class="about-role"');
 
-  assert.ok(indexPosition < titlePosition);
+  assert.ok(indexPosition >= 0 && indexPosition < titlePosition);
   assert.ok(titlePosition < photoPosition);
   assert.ok(photoPosition < detailPosition);
-  assert.equal(template.match(/data-about-area/g)?.length, 3);
+  assert.equal(template.match(/class="about-area"/g)?.length, 3);
   assert.match(template, /<dl class="about-areas"/);
   assert.doesNotMatch(template, /about-list|about-lead/);
 });

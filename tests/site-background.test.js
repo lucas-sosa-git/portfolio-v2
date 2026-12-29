@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   BACKGROUND_STATES,
+  advanceBackgroundState,
   getSectionProgress,
   interpolateBackgroundState,
 } from "../src/components/site-background/backgroundState.js";
@@ -20,19 +21,49 @@ test("background states interpolate smoothly between section keyframes", () => {
   const second = BACKGROUND_STATES[1];
   const midpoint = interpolateBackgroundState(0.5);
 
-  assert.equal(interpolateBackgroundState(-5).focusX, first.focusX);
+  assert.equal(interpolateBackgroundState(-5).heroOffset, first.heroOffset);
   assert.equal(
-    interpolateBackgroundState(BACKGROUND_STATES.length + 5).focusX,
-    BACKGROUND_STATES.at(-1).focusX,
+    interpolateBackgroundState(BACKGROUND_STATES.length + 5).heroOffset,
+    BACKGROUND_STATES.at(-1).heroOffset,
   );
   assert.ok(
-    Math.abs(midpoint.focusX - (first.focusX + second.focusX) / 2) < 1e-12,
+    Math.abs(midpoint.heroOffset - (first.heroOffset + second.heroOffset) / 2) < 1e-12,
   );
   assert.ok(
     Math.abs(
       midpoint.lineOpacity - (first.lineOpacity + second.lineOpacity) / 2,
     ) < 1e-12,
   );
+});
+
+test("fast continuous scrolling never moves the background back toward the hero", () => {
+  const state = { ...BACKGROUND_STATES[0] };
+  const end = BACKGROUND_STATES.length - 1;
+  for (let frame = 1; frame <= 21; frame++) {
+    const target = interpolateBackgroundState(end * frame / 21);
+    const previous = state.heroOffset;
+    advanceBackgroundState(state, target, 1 / 60);
+    assert.ok(state.heroOffset <= previous);
+  }
+});
+
+test("rapid scrolling approaches the latest pose without replaying skipped sections", () => {
+  const state = { ...BACKGROUND_STATES[0] };
+  for (const progress of [5, 0.5, 4, 0]) {
+    const target = interpolateBackgroundState(progress);
+    const start = { ...state };
+    const frames = progress === 0 ? 180 : 8;
+    for (let frame = 0; frame < frames; frame++) {
+      const before = { ...state };
+      advanceBackgroundState(state, target, 1 / 60);
+      for (const key of Object.keys(state)) {
+        assert.ok(state[key] >= Math.min(before[key], target[key]));
+        assert.ok(state[key] <= Math.max(before[key], target[key]));
+      }
+    }
+    assert.notEqual(state.heroOffset, start.heroOffset);
+  }
+  assert.ok(Math.abs(state.heroOffset - BACKGROUND_STATES[0].heroOffset) < 0.01);
 });
 
 test("the site background keeps one authoritative render loop", () => {

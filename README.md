@@ -40,10 +40,23 @@ ejecutar los tests y el build en cada push a `main`.
   para repetirla o `?intro=0` para omitirla. Respeta el movimiento reducido.
 - `src/components/projects/ProjectsSection.jsx`: estructura semántica y acciones
   de la galería de proyectos.
-- `src/components/projects/projects-gallery.css`: composición editorial,
-  responsive, temas y movimiento progresivo de la galería.
+- `src/components/projects/projects-gallery.css`: matriz responsive de tarjetas,
+  temas y transiciones de la galería y el modal.
 - `src/components/ProjectDetailsDialog.jsx`: detalle accesible de cada caso.
 - `src/data/projects.js`: única fuente de contenido real de los proyectos.
+
+## Agregar proyectos
+
+Agregá un objeto a `projects` en `src/data/projects.js`, siguiendo los campos de
+los casos existentes y usando un `id` único. Guardá su imagen en `assets/projects/`
+y referenciala con `projectImage("archivo.ext")`. La misma entrada alimenta la
+tarjeta y el modal: título, categoría (`eyebrow`), estado, imagen y texto alternativo,
+resumen, narrativa, tecnologías y enlaces opcionales (`liveUrl`, `githubUrl`).
+`primaryLabel` define el texto del enlace a la demo o al reporte.
+
+La grilla distribuye automáticamente las tarjetas en cuatro, tres o dos columnas
+según el ancho disponible, con tamaños uniformes y sin estilos por proyecto.
+El orden del array define el orden visual; no hace falta modificar JSX ni CSS.
 
 ## Principios
 
@@ -72,3 +85,7 @@ ruta del módulo externo, sin agregar dependencias al portfolio. Opcionalmente,
 `BROWSER_CHANNEL` selecciona otro navegador instalado y `PORTFOLIO_TEST_URL`
 cambia la URL de la vista previa. Comprueba los tres tamaños, enlaces accesibles,
 activación por teclado y alineación del logo con portada y Contacto.
+
+`node --test tests/projects.browser.mjs` usa la misma configuración y comprueba
+la matriz en cuatro tamaños y ambos temas, alineación, apertura de todos los casos,
+foco dentro del modal, cierre y enlaces internos.

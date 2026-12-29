@@ -37,22 +37,21 @@ export function ProjectsSection() {
                     <p className="project-entry__eyebrow">{project.eyebrow}</p>
                     <span className="project-entry__status">{project.status}</span>
                   </div>
-                  <h3 id={`${project.id}-title`}>
-                    <button
-                      type="button"
-                      className="project-entry__open"
-                      aria-haspopup="dialog"
-                      aria-label={`Ver proyecto: ${project.title}`}
-                      aria-expanded={selectedProject?.id === project.id}
-                      onClick={(event) =>
-                        openDetails(project, event.currentTarget)
-                      }
-                    >
-                      {project.title}
-                    </button>
-                  </h3>
+                  <h3 id={`${project.id}-title`}>{project.title}</h3>
                   <p className="project-entry__impact">{project.impact}</p>
                   <p className="project-entry__role">{project.cardRole}</p>
+                  <button
+                    type="button"
+                    className="project-entry__open"
+                    aria-haspopup="dialog"
+                    aria-label={`Ver detalles de ${project.title}`}
+                    aria-expanded={selectedProject?.id === project.id}
+                    onClick={(event) =>
+                      openDetails(project, event.currentTarget)
+                    }
+                  >
+                    Ver detalles
+                  </button>
                 </div>
               </article>
             </li>

@@ -7,76 +7,72 @@ export const BACKGROUND_SECTION_IDS = [
   "contact",
 ];
 
+// Move from the hero artwork toward the viewport center in one direction.
+// Alternating sides here would make fast continuous scrolls zigzag.
 export const BACKGROUND_STATES = [
   {
-    focusX: 2.35,
-    focusY: 0.2,
+    heroOffset: 1,
     scaleX: 0.9,
     scaleY: 1.05,
     depthScale: 1,
     rotationZ: -0.08,
-    coreScale: 1.08,
+    coreScale: 1,
     coreOpacity: 0.72,
     lineOpacity: 0.27,
     pointOpacity: 0.9,
   },
   {
-    focusX: -1.55,
-    focusY: 0.12,
+    heroOffset: 0.82,
     scaleX: 1.16,
     scaleY: 0.94,
     depthScale: 1.05,
     rotationZ: 0.07,
     coreScale: 0.72,
-    coreOpacity: 0.48,
+    coreOpacity: 0.24,
     lineOpacity: 0.18,
     pointOpacity: 0.74,
   },
   {
-    focusX: 0.05,
-    focusY: 0,
+    heroOffset: 0.64,
     scaleX: 1.42,
     scaleY: 0.58,
     depthScale: 0.82,
     rotationZ: 0,
     coreScale: 0.46,
-    coreOpacity: 0.38,
+    coreOpacity: 0.18,
     lineOpacity: 0.3,
     pointOpacity: 0.72,
   },
   {
-    focusX: 1.5,
-    focusY: 0.22,
+    heroOffset: 0.42,
     scaleX: 0.82,
     scaleY: 0.82,
     depthScale: 1.12,
     rotationZ: -0.05,
     coreScale: 0.62,
-    coreOpacity: 0.45,
+    coreOpacity: 0.16,
     lineOpacity: 0.16,
     pointOpacity: 0.68,
   },
   {
-    focusX: -1.42,
-    focusY: -0.12,
+    heroOffset: 0.24,
     scaleX: 1.06,
     scaleY: 0.7,
     depthScale: 0.94,
     rotationZ: 0.06,
     coreScale: 0.52,
-    coreOpacity: 0.4,
+    coreOpacity: 0.18,
     lineOpacity: 0.14,
     pointOpacity: 0.64,
   },
   {
-    focusX: 1.72,
-    focusY: -0.42,
+    heroOffset: 0,
     scaleX: 0.74,
     scaleY: 0.74,
     depthScale: 1,
     rotationZ: -0.03,
     coreScale: 0.92,
-    coreOpacity: 0.68,
+    coreOpacity: 0.3,
     lineOpacity: 0.24,
     pointOpacity: 0.82,
   },
@@ -125,4 +121,15 @@ export function interpolateBackgroundState(
       start[key] + (end[key] - start[key]) * mix,
     ]),
   );
+}
+
+// Ease the rendered values toward the latest viewport, skipping intermediate
+// section poses when the visitor jumps several sections in one scroll.
+const SCROLL_RESPONSE_RATE = 2.4;
+
+export function advanceBackgroundState(state, target, delta) {
+  const mix = 1 - Math.exp(-delta * SCROLL_RESPONSE_RATE);
+  for (const key in target) {
+    state[key] += (target[key] - state[key]) * mix;
+  }
 }

@@ -53,12 +53,16 @@ test("the hero divider stays at the bottom of the initial viewport", () => {
 });
 
 test("the mobile hero keeps its title and actions inside the content width", () => {
-  assert.match(styles, /font-size:clamp\(1\.85rem, 9\.5vw, 2\.25rem\)/);
+  assert.match(styles, /\.hero-title-line\s*{\s*display:block;/);
   assert.match(styles, /grid-template-columns:minmax\(0,1fr\)/);
   assert.match(styles, /box-sizing:border-box;\s*width:100%;\s*min-width:0;/s);
 });
 
 test("the title stays readable without the intro", () => {
-  assert.match(heroTemplate, /Desarrollo <em class="hero-accent">herramientas<\/em> a medida\./);
-  assert.match(heroTemplate, /aria-label="Desarrollo herramientas a medida\."/);
+  assert.match(heroTemplate, />Hola, soy<\/span>/);
+  assert.match(heroTemplate, />Sosa Lucas\.<\/em>/);
+  assert.match(
+    heroTemplate,
+    /aria-label="Hola, soy Sosa Lucas\."/,
+  );
 });

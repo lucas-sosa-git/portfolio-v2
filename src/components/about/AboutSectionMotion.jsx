@@ -2,18 +2,14 @@ import { useEffect } from "react";
 import { createScope } from "animejs/scope";
 import { scrambleText } from "animejs/text";
 import { createTimeline } from "animejs/timeline";
-import { set, stagger } from "animejs/utils";
+import { set } from "animejs/utils";
 
 const FINAL_TITLE = "Primero entiendo el problema.";
 
 const ABOUT_MOTION = Object.freeze({
   observerThreshold: 0.18,
-  labels: Object.freeze({
-    index: 0,
-    scramble: 300,
-    photo: 430,
-    details: 900,
-  }),
+  titleDuration: 600,
+  photoStart: 100,
 });
 
 export function AboutSectionMotion() {
@@ -28,15 +24,10 @@ export function AboutSectionMotion() {
         reducedMotion: "(prefers-reduced-motion: reduce)",
       },
     }).add((self) => {
-      const index = section.querySelector("[data-about-index]");
       const title = section.querySelector("[data-about-title]");
       const photo = section.querySelector("[data-about-photo]");
-      const details = section.querySelectorAll("[data-about-detail]");
-      const areas = section.querySelectorAll("[data-about-area]");
 
-      if (!index || !title || !photo || !details.length || !areas.length) {
-        return undefined;
-      }
+      if (!title || !photo) return undefined;
 
       if (self.matches.reducedMotion) {
         title.textContent = FINAL_TITLE;
@@ -44,15 +35,12 @@ export function AboutSectionMotion() {
       }
 
       title.textContent = "Sobre mí";
-      set(index, { opacity: 0, y: 8 });
       set(
         photo,
         self.matches.mobile
           ? { opacity: 0 }
           : { opacity: 0.98, clipPath: "inset(0 0 100% 0)" },
       );
-      set(details, { opacity: 0, y: 14, filter: "blur(4px)" });
-      set(areas, { opacity: 0, y: 12, filter: "blur(3px)" });
 
       let hasPlayed = false;
       let observer = null;
@@ -68,31 +56,25 @@ export function AboutSectionMotion() {
           defaults: { ease: "out(4)" },
           onComplete: () => {
             title.textContent = FINAL_TITLE;
-            section.classList.add("about-motion-complete");
           },
         })
-          .add(
-            index,
-            { opacity: [0, 1], y: [8, 0], duration: 380 },
-            ABOUT_MOTION.labels.index,
-          )
           .add(
             title,
             {
               innerHTML: scrambleText({
                 text: FINAL_TITLE,
                 chars: "A-Z0-9ÁÉÍÓÚÑ_",
-                duration: 900,
+                duration: ABOUT_MOTION.titleDuration,
                 settleDuration: 260,
                 settleRate: 28,
                 perturbation: 0.08,
                 seed: 29,
                 override: false,
               }),
-              duration: 900,
+              duration: ABOUT_MOTION.titleDuration,
               ease: "linear",
             },
-            ABOUT_MOTION.labels.scramble,
+            0,
           )
           .add(
             photo,
@@ -103,29 +85,7 @@ export function AboutSectionMotion() {
                   clipPath: ["inset(0 0 100% 0)", "inset(0 0 0% 0)"],
                   duration: 680,
                 },
-            ABOUT_MOTION.labels.photo,
-          )
-          .add(
-            details,
-            {
-              opacity: [0, 1],
-              y: [14, 0],
-              filter: ["blur(4px)", "blur(0px)"],
-              delay: stagger(90),
-              duration: 540,
-            },
-            ABOUT_MOTION.labels.details,
-          )
-          .add(
-            areas,
-            {
-              opacity: [0, 1],
-              y: [12, 0],
-              filter: ["blur(3px)", "blur(0px)"],
-              delay: stagger(80),
-              duration: 500,
-            },
-            ABOUT_MOTION.labels.details + 170,
+            ABOUT_MOTION.photoStart,
           );
 
         timeline.play();
