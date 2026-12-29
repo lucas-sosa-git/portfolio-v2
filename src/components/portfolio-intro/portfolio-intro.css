@@ -1,9 +1,10 @@
 .supernova {
+  --rim: 56px;
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
-  perspective: 680px;
+  container-type: size;
   cursor: pointer;
 }
 
@@ -17,9 +18,9 @@
 .supernova-wave {
   inset: 0;
   --front: 0;
-  --radius: calc(var(--front) * (100% + 56px));
+  --radius: calc(var(--front) * (100% + var(--rim)));
   background: radial-gradient(circle farthest-corner,
-    transparent calc(var(--radius) - 56px),
+    transparent calc(var(--radius) - var(--rim)),
     #ff352117 calc(var(--radius) - 26px),
     #ff513d88 calc(var(--radius) - 6px),
     #ffb484 calc(var(--radius) - 2px),
@@ -36,35 +37,26 @@
 }
 
 .supernova-dust {
-  width: 110vmax;
+  width: 115vmax;
+  width: calc(hypot(100cqw, 100cqh) + 2 * var(--rim));
   aspect-ratio: 1;
+}
+
+.supernova-logo {
+  width: clamp(125px, 20vmin, 192px);
+  aspect-ratio: 1;
+  overflow: visible;
   will-change: transform;
 }
 
-.supernova-dust svg { display: block; width: 100%; }
-
-.supernova-logo {
-  width: clamp(98px, 16vmin, 154px);
-  aspect-ratio: 1;
-  border-radius: 19%;
-  background: #d52a2a;
-  box-shadow:
-    1px 1px #ff8176, 3px 3px #aa2228, 5px 5px #74121f,
-    0 0 48px #ff37384d, 0 0 120px #e41b2e45;
+.supernova-surface {
+  filter: drop-shadow(0 3px 1px #77091b) drop-shadow(0 0 16px #ff3e3399);
 }
 
-.supernova-logo img {
-  display: block;
-  width: 100%;
-}
-
-.supernova-logo::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(145deg, #ffb99c55, transparent 38%, #65001366);
-  box-shadow: inset 1px 1px 2px #ffd7caa8, inset -2px -3px 6px #61020b44;
+.supernova-letters {
+  font: 700 46px Arial, sans-serif;
+  transform-box: fill-box;
+  transform-origin: center;
 }
 
 .supernova-core {
@@ -81,9 +73,9 @@
 }
 
 .supernova-core,
-.supernova-flare,
-.supernova-logo {
+.supernova-flare {
   opacity: 0;
+  will-change: opacity, transform;
 }
 
 @media (prefers-reduced-motion: reduce), print {

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 function Detail({ label, children }) {
   return (
@@ -6,6 +6,39 @@ function Detail({ label, children }) {
       <h3>{label}</h3>
       <p>{children}</p>
     </section>
+  );
+}
+
+function ProjectVisual({ project }) {
+  const [index, setIndex] = useState(0);
+  const screens = project.screenshots && [
+    { label: "Inicio", image: project.image, imageAlt: project.imageAlt },
+    ...project.screenshots,
+  ];
+  const current = screens ? screens[index] : project;
+  const preview = <img key={current.image} src={current.image} alt={current.imageAlt} />;
+
+  return (
+    <figure className="project-dialog__visual">
+      {screens ? (
+        <>
+          <a href={current.image} target="_blank" rel="noopener noreferrer"
+            aria-label={`Ampliar captura de ${current.label} en otra pestaña`}>
+            {preview}
+          </a>
+          <div className="project-dialog__thumbnails" role="group" aria-label="Capturas del proyecto">
+            {screens.map((screen, i) => (
+              <button key={screen.image} type="button" aria-pressed={index === i}
+                onClick={() => setIndex(i)}>
+                <img src={screen.image} alt="" />
+                {screen.label}
+              </button>
+            ))}
+          </div>
+        </>
+      ) : preview}
+      <figcaption>{project.status}{screens && " · Datos de ejemplo"}</figcaption>
+    </figure>
   );
 }
 
@@ -19,7 +52,6 @@ export function ProjectDetailsDialog({ project, opener, onClose }) {
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    dialog.dataset.keyboard = String(opener?.matches(":focus-visible"));
     if (!dialog.open) dialog.showModal();
     closeButtonRef.current?.focus({ preventScroll: true });
 
@@ -64,10 +96,7 @@ export function ProjectDetailsDialog({ project, opener, onClose }) {
 
         <div className="project-dialog__body">
           <div className="project-dialog__overview">
-            <figure className="project-dialog__visual">
-              <img src={project.image} alt={project.imageAlt} />
-              <figcaption>{project.status}</figcaption>
-            </figure>
+            <ProjectVisual project={project} />
             <p className="project-dialog__summary">{project.summary}</p>
             <section className="project-dialog__detail">
               <h3>Tecnologías</h3>
@@ -93,7 +122,7 @@ export function ProjectDetailsDialog({ project, opener, onClose }) {
                 )}
                 {project.githubUrl && (
                   <a href={project.githubUrl} target="_blank" rel="noopener noreferrer">
-                    Ver código <span aria-hidden="true">↗</span>
+                    Ver repositorio <span aria-hidden="true">↗</span>
                   </a>
                 )}
               </nav>

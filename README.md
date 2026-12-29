@@ -49,13 +49,13 @@ ejecutar los tests y el build en cada push a `main`.
 
 Agregá un objeto a `projects` en `src/data/projects.js`, siguiendo los campos de
 los casos existentes y usando un `id` único. Guardá su imagen en `assets/projects/`
-y referenciala con `projectImage("archivo.ext")`. La misma entrada alimenta la
+y registrala en `projectImages`. La misma entrada alimenta la
 tarjeta y el modal: título, categoría (`eyebrow`), estado, imagen y texto alternativo,
 resumen, narrativa, tecnologías y enlaces opcionales (`liveUrl`, `githubUrl`).
 `primaryLabel` define el texto del enlace a la demo o al reporte.
 
-La grilla distribuye automáticamente las tarjetas en cuatro, tres o dos columnas
-según el ancho disponible, con tamaños uniformes y sin estilos por proyecto.
+La primera tarjeta ocupa toda la fila. Las demás se distribuyen en tres columnas
+en escritorio y una en celular. La animación se repite al abrir cada caso.
 El orden del array define el orden visual; no hace falta modificar JSX ni CSS.
 
 ## Principios

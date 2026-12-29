@@ -28,7 +28,7 @@ test("every project provides a complete, non-empty case narrative", () => {
 test("the main gallery leads with validated work and gives each card a clear result and role", () => {
   assert.deepEqual(
     projects.map((project) => project.id),
-    ["vla-mermas", "proyecto-rojas", "gestor-turnos-ids"],
+    ["vla-mermas", "sticky", "gestor-turnos-ids", "proyecto-rojas"],
   );
 
   projects.forEach((project) => {
@@ -38,7 +38,9 @@ test("the main gallery leads with validated work and gives each card a clear res
 
   assert.match(projects[0].impact, /varios días a cerca de una hora/i);
   assert.equal(projects[0].status, "En producción");
-  assert.equal(projects[1].status, "Cliente real");
+  const dental = projects.at(-1);
+  assert.equal(dental.status, "Cliente real");
+  assert.match(dental.summary, /2021.*secundaria.*primera experiencia/i);
 });
 
 test("IDS documents collaboration and Docker without claiming production deployment", () => {
@@ -46,5 +48,6 @@ test("IDS documents collaboration and Docker without claiming production deploym
   assert.ok(ids.technologies.includes("Docker"));
   assert.ok(ids.technologies.includes("Git"));
   assert.match(ids.learning, /desarrollo y la integración local/i);
-  assert.match(ids.learning, /no se presenta como despliegue productivo/i);
+  assert.equal(ids.status, "Proyecto universitario");
+  assert.equal(ids.liveUrl, undefined);
 });

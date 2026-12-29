@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { SUPERNOVA } from "../src/components/portfolio-intro/introConfig.js";
+import { particlePaths } from "../src/components/portfolio-intro/supernova.js";
 
 const component = readFileSync(
   new URL(
@@ -31,6 +32,23 @@ test("the logo collapses and pauses before a three-second intro ends with the wa
   const { hold, collapse, pause, expansion } = SUPERNOVA;
   assert.ok(hold > 0 && collapse > 0 && pause > 0 && expansion > 0);
   assert.equal(hold + collapse + pause + expansion, 3000);
+});
+
+test("particles spiral independently and launch at different times from the center", () => {
+  const star = {
+    angle: 0, radius: 200, spin: 1, arrival: 0.8, delay: 0,
+    speed: 1, lifetime: 0.7, tail: 0.01, layer: 0,
+  };
+  const stars = [star, { ...star, spin: 2, arrival: 1, delay: 0.1, layer: 1 }];
+  const [first, second] = particlePaths(stars, 0.5, 0);
+  assert.notEqual(first, second);
+  assert.equal(particlePaths(stars, 0.9, 0)[0], "");
+  assert.ok(particlePaths(stars, 0.9, 0)[1]);
+  const burst = particlePaths(stars, 1, 0.05);
+  assert.ok(burst[0]);
+  assert.equal(burst[1], "");
+  assert.ok(particlePaths(stars, 1, 0.2)[1]);
+  assert.deepEqual(particlePaths(stars, 1, 1), ["", "", ""]);
 });
 
 test("the first viewport keeps two calls to action without a detached strengths list", () => {

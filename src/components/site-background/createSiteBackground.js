@@ -42,6 +42,7 @@ const LISSAJOUS_OPACITY = [1, 0.72, 0.48];
 const LISSAJOUS_COLOR_KEYS = ["accent", "line", "core"];
 const HERO_CURVE_SCALE = 0.28;
 const CURVE_POINTS = 260;
+const PARTICLE_DRIFT = 0.34;
 
 function createSeededRandom(seed) {
   let value = seed >>> 0;
@@ -66,8 +67,9 @@ function createPointGeometry(positions) {
 function createNetwork(pointCount, connectionCount) {
   const random = createSeededRandom(0x4c534f53);
   const positions = [];
-  const accentPositions = [];
-  const neutralPositions = [];
+  const accents = [];
+  const neutrals = [];
+  const speeds = [];
 
   for (let index = 0; index < pointCount; index += 1) {
     const lane = index % 7;
@@ -79,7 +81,8 @@ function createNetwork(pointCount, connectionCount) {
     const point = [x, y, z];
 
     positions.push(point);
-    (index % 4 === 0 ? accentPositions : neutralPositions).push(...point);
+    (index % 4 === 0 ? accents : neutrals).push(index);
+    speeds.push(0.42 + 0.48 * Math.abs(Math.sin(index * 2.4)));
   }
 
   const candidates = [];
@@ -93,15 +96,33 @@ function createNetwork(pointCount, connectionCount) {
   }
   candidates.sort((a, b) => a.distance - b.distance);
 
-  const connectionPositions = [];
+  const connections = [];
   candidates.slice(0, connectionCount).forEach(({ first, second }) => {
-    connectionPositions.push(...positions[first], ...positions[second]);
+    connections.push(first, second);
   });
 
+  // Both point colors and the lines read the same moving vertices.
+  const vertices = new BufferAttribute(new Float32Array(pointCount * 3), 3);
+  const [accentGeometry, neutralGeometry, connectionGeometry] = [accents, neutrals, connections]
+    .map((indices) => new BufferGeometry().setAttribute("position", vertices).setIndex(indices));
+
   return {
-    accentGeometry: createPointGeometry(accentPositions),
-    neutralGeometry: createPointGeometry(neutralPositions),
-    connectionGeometry: createPointGeometry(connectionPositions),
+    accentGeometry,
+    neutralGeometry,
+    connectionGeometry,
+    drift(time) {
+      for (let i = 0; i < pointCount; i++) {
+        const [x, y, z] = positions[i];
+        const phase = time * speeds[i] + i * 2.4;
+        vertices.setXYZ(
+          i,
+          x + PARTICLE_DRIFT * Math.cos(phase),
+          y + PARTICLE_DRIFT * Math.sin(phase * 1.17),
+          z + PARTICLE_DRIFT * Math.sin(phase * 0.73),
+        );
+      }
+      vertices.needsUpdate = true;
+    },
   };
 }
 
@@ -213,6 +234,7 @@ export function createSiteBackground(
     accentGeometry,
     neutralGeometry,
     connectionGeometry,
+    drift,
   } = createNetwork(pointCount, connectionCount);
 
   const accentMaterial = new PointsMaterial({
@@ -361,6 +383,7 @@ export function createSiteBackground(
       composition.position.x = heroX * state.heroOffset + currentPointerX * 0.22;
       composition.position.y = heroY * state.heroOffset - currentPointerY * 0.15;
 
+      drift(motionTime);
       network.scale.set(state.scaleX, state.scaleY, state.depthScale);
       network.rotation.x = -0.08 + currentPointerY * 0.035;
       network.rotation.y = motionTime * 0.026 + currentPointerX * 0.05;

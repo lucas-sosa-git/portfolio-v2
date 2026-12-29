@@ -40,7 +40,10 @@ test("featured and supporting project cards stay aligned and readable across vie
         assert.equal(layout.overflow, false);
         assert.equal(layout.cards.filter(card => card.top === layout.cards[0].top).length, 1);
         assert.ok(Math.abs(layout.cards[0].width - (layout.right - layout.left)) < 1);
-        if (width === 1366) assert.ok(layout.gridHeight < 1000, "the three cases fit in a compact gallery");
+        if (width > 760) {
+          assert.ok(layout.cards.slice(1).every(card => card.top === layout.cards[1].top));
+          assert.ok(layout.gridHeight < 1000, "the four cases fit in a compact gallery");
+        }
 
         await page.getByRole("button", { name: `Ver detalles de ${projects[0].title}`, exact: true }).click();
         await page.getByRole("dialog").waitFor();
@@ -68,9 +71,9 @@ test("every card opens its case and the modal restores focus, contains keyboard 
       await page.keyboard.press("Enter");
       const dialog = page.getByRole("dialog", { name: project.title, exact: true });
       await dialog.waitFor();
+      assert.equal(await dialog.evaluate(el => el.getAnimations({ subtree: true }).length), 0);
       assert.equal(await dialog.locator(".project-dialog__summary").textContent(), project.summary);
       assert.equal(await dialog.locator(".project-dialog__technologies li").count(), project.technologies.length);
-      assert.equal(await dialog.getAttribute("data-keyboard"), "true");
       assert.equal(await page.evaluate(() => document.body.style.overflow), "hidden");
       const close = dialog.getByRole("button", { name: "Cerrar caso" });
       assert.equal(await close.evaluate(element => document.activeElement === element), true);
@@ -83,6 +86,9 @@ test("every card opens its case and the modal restores focus, contains keyboard 
       }
       for (const href of [project.liveUrl, project.githubUrl].filter(Boolean)) {
         assert.equal(await dialog.locator(`a[href="${href}"]`).count(), 1);
+      }
+      if (project.githubUrl) {
+        assert.equal(await dialog.getByRole("link", { name: "Ver repositorio" }).count(), 1);
       }
       await page.keyboard.press("Escape");
       await page.locator(".project-dialog").waitFor({ state: "detached" });
@@ -97,6 +103,56 @@ test("every card opens its case and the modal restores focus, contains keyboard 
     await page.locator(".project-dialog").waitFor({ state: "detached" });
 
     assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
+test("stIKKY switches screenshots and resets to Inicio on reopen", async () => {
+  const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || "chrome" });
+  try {
+    const page = await browser.newPage({ reducedMotion: "reduce" });
+    await page.goto(baseUrl + "?intro=0#projects");
+    const open = page.getByRole("button", { name: /Ver detalles de stIKKY/ });
+    const dialog = page.getByRole("dialog");
+    for (const width of [320, 1366]) {
+      await page.setViewportSize({ width, height: 768 });
+      await open.click();
+      assert.equal(await dialog.getByRole("button", { name: "Inicio", pressed: true }).count(), 1);
+      for (const name of ["Inicio", "Historial", "Analíticas"]) {
+        await dialog.getByRole("button", { name, exact: true }).click();
+        const image = dialog.getByRole("link", { name: `Ampliar captura de ${name}` }).locator("img");
+        await image.evaluate(el => el.decode());
+        assert.ok(await image.evaluate(el => el.src === el.parentElement.href && el.naturalWidth > 0));
+      }
+      assert.ok(await dialog.locator(".project-dialog__body").evaluate(el => el.scrollWidth <= el.clientWidth));
+      await page.keyboard.press("Escape");
+      await dialog.waitFor({ state: "detached" });
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+test("each project animates again when reopened", async () => {
+  const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || "chrome" });
+  try {
+    const page = await browser.newPage({ reducedMotion: "no-preference" });
+    await page.goto(baseUrl + "?intro=0#projects");
+    await page.evaluate(() => {
+      window.opening = [];
+      document.addEventListener("animationstart", event => {
+        if (event.target.closest(".project-dialog")) window.opening.push(event.animationName);
+      });
+    });
+    for (const project of [...projects, projects[1]]) {
+      await page.evaluate(() => { window.opening = []; });
+      await page.getByRole("button", { name: `Ver detalles de ${project.title}` }).click();
+      await page.waitForFunction(() => ["project-panel-arrive", "project-image-lift", "project-content-rise"]
+        .every(name => window.opening.includes(name)), null, { timeout: 3000 });
+      await page.keyboard.press("Escape");
+      await page.locator(".project-dialog").waitFor({ state: "detached" });
+    }
   } finally {
     await browser.close();
   }
