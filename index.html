@@ -8,37 +8,22 @@
       const root = document.documentElement;
       root.classList.remove("no-js");
 
-      try {
-        const params = new URLSearchParams(window.location.search);
-        const queryMode = params.get("intro");
-        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        const alreadyPlayed = sessionStorage.getItem("ls-hero-intro-played") === "true";
+      const mode = new URLSearchParams(location.search).get("intro");
+      if (mode === "0" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-        if (queryMode !== "0" && !reducedMotion && (queryMode === "1" || !alreadyPlayed)) {
-          root.classList.add("hero-motion-pending");
-        }
+      const key = "ls-hero-intro-played";
+      try {
+        if (mode !== "1" && sessionStorage.getItem(key) === "true") return;
+        sessionStorage.setItem(key, "true");
       } catch {
-        root.classList.add("hero-motion-pending");
+        // The intro can still play when storage is blocked.
       }
 
-      window.setTimeout(() => {
-        window.dispatchEvent(new CustomEvent("hero-motion-timeout"));
-        root.classList.remove("hero-motion-pending");
-      }, 4000);
+      root.classList.add("hero-motion-pending");
+      // Leave the page accessible even if the application bundle fails to load.
+      window.introTimeout = setTimeout(() => root.classList.remove("hero-motion-pending"), 5000);
     })();
   </script>
-  <style>
-    html.hero-motion-pending [data-hero-intro] {
-      opacity: 0;
-    }
-  </style>
-  <noscript>
-    <style>
-      [data-hero-intro] {
-        opacity: 1 !important;
-      }
-    </style>
-  </noscript>
   <title>Lucas Sosa — Soluciones tecnológicas a medida</title>
   <meta name="theme-color" content="#D52A2A" />
   <meta name="description" content="Portfolio de Lucas Sosa. Desarrollo aplicaciones web y automatizo tareas. Conocé mis proyectos, desde un sistema de turnos hasta el control de mermas en retail." />

@@ -1,0 +1,91 @@
+.supernova {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  perspective: 680px;
+  cursor: pointer;
+}
+
+.supernova > * {
+  position: absolute;
+  pointer-events: none;
+}
+
+/* The luminous edge and the transparent opening share the distance to the
+   farthest corner, including when the viewport changes during the burst. */
+.supernova-wave {
+  inset: 0;
+  --front: 0;
+  --radius: calc(var(--front) * (100% + 56px));
+  background: radial-gradient(circle farthest-corner,
+    transparent calc(var(--radius) - 56px),
+    #ff352117 calc(var(--radius) - 26px),
+    #ff513d88 calc(var(--radius) - 6px),
+    #ffb484 calc(var(--radius) - 2px),
+    #fff9ed var(--radius),
+    #ff7155 calc(var(--radius) + 2px),
+    #a12125 calc(var(--radius) + 7px),
+    #370f18 calc(var(--radius) + 24px),
+    #08070b calc(var(--radius) + 86px));
+}
+
+.supernova-sky {
+  inset: 0;
+  background: radial-gradient(ellipse 65% 55%, #58141e, #1b0b12 33%, #08070b 76%);
+}
+
+.supernova-dust {
+  width: 110vmax;
+  aspect-ratio: 1;
+  will-change: transform;
+}
+
+.supernova-dust svg { display: block; width: 100%; }
+
+.supernova-logo {
+  width: clamp(98px, 16vmin, 154px);
+  aspect-ratio: 1;
+  border-radius: 19%;
+  background: #d52a2a;
+  box-shadow:
+    1px 1px #ff8176, 3px 3px #aa2228, 5px 5px #74121f,
+    0 0 48px #ff37384d, 0 0 120px #e41b2e45;
+}
+
+.supernova-logo img {
+  display: block;
+  width: 100%;
+}
+
+.supernova-logo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(145deg, #ffb99c55, transparent 38%, #65001366);
+  box-shadow: inset 1px 1px 2px #ffd7caa8, inset -2px -3px 6px #61020b44;
+}
+
+.supernova-core {
+  width: 340px;
+  aspect-ratio: 1;
+  background: radial-gradient(circle closest-side,
+    #fff 3%, #fff6d9 4%, #ffa472 9%, #ff4232a8 22%, #da163826 55%, transparent);
+}
+
+.supernova-flare {
+  width: min(94vw, 920px);
+  height: 4px;
+  background: radial-gradient(ellipse, #fff, #ffbf8b99 20%, #ff342339 52%, transparent 72%);
+}
+
+.supernova-core,
+.supernova-flare,
+.supernova-logo {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce), print {
+  .hero-motion-pending #portfolio-intro-root { display: none; }
+}

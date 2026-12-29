@@ -191,16 +191,6 @@ export function SiteBackground() {
       }
     };
 
-    if (
-      document.documentElement.classList.contains("hero-motion-pending")
-    ) {
-      Object.assign(heroIntroState, {
-        reveal: 0.06,
-        energy: 0.05,
-        regularity: 0.52,
-        environment: 0.08,
-      });
-    }
     start();
 
     return () => {

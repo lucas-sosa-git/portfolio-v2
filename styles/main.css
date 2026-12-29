@@ -98,6 +98,17 @@ h1,h2{ color:var(--primary); margin:0 0 .75rem; }
 
 .mobile-bottom-nav{ display:none; }
 
+html.hero-motion-pending{ background:#08070b; }
+#portfolio-intro-root{ display:none; }
+.hero-motion-pending #portfolio-intro-root{
+  display:block;
+  position:fixed;
+  inset:0;
+  z-index:2000;
+  overflow:hidden;
+}
+.hero-motion-pending #portfolio-intro-root:empty{ background:#08070b; }
+
 /* =====================  NAVBAR  ===================== */
 .site-header{
   position:fixed;

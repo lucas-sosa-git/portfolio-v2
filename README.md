@@ -35,7 +35,9 @@ ejecutar los tests y el build en cada push a `main`.
   footer. Cada archivo conserva el `id` público usado por navegación y scripts.
 - `vite.config.js`: composición build-time de los fragmentos y recarga completa
   al editarlos durante desarrollo.
-- `src/components/portfolio-intro/`: secuencia de entrada y su escena Three.js.
+- `src/components/portfolio-intro/`: supernova LS de tres segundos con apertura
+  circular sobre la página. Se reproduce una vez por sesión. Usá `?intro=1`
+  para repetirla o `?intro=0` para omitirla. Respeta el movimiento reducido.
 - `src/components/projects/ProjectsSection.jsx`: estructura semántica y acciones
   de la galería de proyectos.
 - `src/components/projects/projects-gallery.css`: composición editorial,
@@ -49,8 +51,8 @@ ejecutar los tests y el build en cada push a `main`.
 - Scroll vertical natural, sin scroll artificial ni captura de `wheel`.
 - Imágenes reales, enlaces reales y estructura semántica para SEO y teclado.
 - Diseño responsive con soporte para tema claro y `prefers-reduced-motion`.
-- La introducción conserva su escena Three.js independiente y su propio ciclo de
-  vida.
+- La introducción usa la escena de fondo existente y se puede saltar con un
+  clic, una tecla o al desplazarse.
 
 ## Validación
 
